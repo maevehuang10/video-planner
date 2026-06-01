@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video Planner</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --text: #111827;
+      --muted: #667085;
+      --line: #d9e0ea;
+      --panel: #ffffff;
+      --soft: #eef4fb;
+      --dark: #07111f;
+      --accent: #00a6c8;
+      --accent-dark: #007d99;
+      --ok: #18a058;
+      font-family: "PingFang SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(320px, 440px) 1fr;
+    }
+
+    .workspace {
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+      padding: 20px;
+      overflow: auto;
+    }
+
+    .stage-area {
+      padding: 20px;
+      display: grid;
+      grid-template-columns: minmax(260px, 360px) 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 4px;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin-bottom: 12px;
+      font-size: 16px;
+    }
+
+    h3 {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .sub {
+      margin-bottom: 22px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .section {
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #344054;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 166, 200, 0.14);
+    }
+
+    textarea.field {
+      min-height: 220px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      padding: 0 14px;
+      font-weight: 700;
+    }
+
+    .button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .button.primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .button.ghost {
+      background: var(--soft);
+    }
+
+    .upload {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 118px;
+      border: 1px dashed #9aa8b8;
+      border-radius: 8px;
+      background: #f8fbff;
+      color: var(--muted);
+      text-align: center;
+      padding: 16px;
+    }
+
+    .upload input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .assets {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .asset {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .asset img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      background: #edf2f7;
+    }
+
+    .asset span {
+      display: block;
+      padding: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .phone {
+      width: min(100%, 360px);
+      margin: 0 auto;
+      border: 1px solid #1f2937;
+      border-radius: 22px;
+      background: #050b13;
+      padding: 10px;
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.22);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      border-radius: 14px;
+      background: #0b1220;
+    }
+
+    .status {
+      min-height: 22px;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .scene-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .scene {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px;
+    }
+
+    .scene-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border-radius: 999px;
+      background: #e6f7fb;
+      color: #056175;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .scene textarea {
+      min-height: 86px;
+      margin-top: 8px;
+    }
+
+    .scene select,
+    .scene input {
+      width: 100%;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 28px 16px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      padding: 12px;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 20px;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .app,
+      .stage-area {
+        display: block;
+      }
+
+      .workspace {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .stage-area {
+        padding: 16px;
+      }
+
+      .scene-list {
+        margin-top: 18px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .workspace {
+        padding: 16px;
+      }
+
+      .row,
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 21px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="workspace">
+      <h1>Video Planner</h1>
+      <p class="sub">上传图片素材，粘贴短视频脚本，快速整理成 9:16 分镜草稿。</p>
+
+      <section class="section">
+        <h2>项目信息</h2>
+        <div class="row">
+          <div>
+            <label for="projectName">视频标题</label>
+            <input class="field" id="projectName" value="Ai-Thinker Product Short">
+          </div>
+          <div>
+            <label for="sceneSeconds">单镜头秒数</label>
+            <input class="field" id="sceneSeconds" type="number" min="1" max="12" value="3">
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>图片素材</h2>
+        <label class="upload">
+          <input id="imageInput" type="file" accept="image/*" multiple>
+          <span>点击上传产品图、场景图或海报背景<br><small>支持多选，图片只在本地浏览器预览</small></span>
+        </label>
+        <div class="assets" id="assetList"></div>
+      </section>
+
+      <section class="section">
+        <h2>脚本</h2>
+        <label for="scriptInput">每行生成一个镜头</label>
+        <textarea class="field" id="scriptInput">Reliable wireless modules for smart IoT devices.
+Compact design for fast product integration.
+Stable performance for long-term deployments.
+Build faster with Ai-Thinker connectivity solutions.</textarea>
+        <div class="actions">
+          <button class="button primary" id="buildBtn">生成分镜</button>
+          <button class="button ghost" id="sampleBtn">示例脚本</button>
+          <button class="button" id="clearBtn">清空</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>导出</h2>
+        <div class="actions">
+          <button class="button primary" id="playBtn">播放预览</button>
+          <button class="button" id="renderBtn">导出 WebM</button>
+          <button class="button" id="jsonBtn">导出清单</button>
+        </div>
+        <p class="status" id="statusText">先上传图片，再生成分镜。</p>
+      </section>
+    </aside>
+
+    <section class="stage-area">
+      <div>
+        <div class="phone">
+          <canvas id="previewCanvas" width="1080" height="1920"></canvas>
+        </div>
+        <p class="status" id="previewText">预览画布为 9:16，适合 TikTok、Reels、Shorts。</p>
+      </div>
+
+      <div>
+        <div class="summary">
+          <div class="metric">
+            <strong id="sceneCount">0</strong>
+            <span>镜头数</span>
+          </div>
+          <div class="metric">
+            <strong id="assetCount">0</strong>
+            <span>图片数</span>
+          </div>
+          <div class="metric">
+            <strong id="durationCount">0s</strong>
+            <span>预计时长</span>
+          </div>
+        </div>
+        <div class="scene-list" id="sceneList">
+          <div class="empty">脚本生成后会在这里显示每个镜头，可单独调整文案、图片和时长。</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const imageInput = document.querySelector("#imageInput");
+    const assetList = document.querySelector("#assetList");
+    const scriptInput = document.querySelector("#scriptInput");
+    const sceneList = document.querySelector("#sceneList");
+    const canvas = document.querySelector("#previewCanvas");
+    const ctx = canvas.getContext("2d");
+    const statusText = document.querySelector("#statusText");
+    const previewText = document.querySelector("#previewText");
+    const projectName = document.querySelector("#projectName");
+    const sceneSeconds = document.querySelector("#sceneSeconds");
+    const sceneCount = document.querySelector("#sceneCount");
+    const assetCount = document.querySelector("#assetCount");
+    const durationCount = document.querySelector("#durationCount");
+
+    let assets = [];
+    let scenes = [];
+    let playTimer = null;
+
+    function setStatus(message) {
+      statusText.textContent = message;
+    }
+
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = url;
+      });
+    }
+
+    imageInput.addEventListener("change", async () => {
+      const files = Array.from(imageInput.files || []);
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        const image = await loadImage(url);
+        assets.push({ id: crypto.randomUUID(), name: file.name, url, image });
+      }
+      renderAssets();
+      renderScenes();
+      drawScene(0);
+      updateSummary();
+      setStatus(`已载入 ${assets.length} 张图片。`);
+    });
+
+    document.querySelector("#buildBtn").addEventListener("click", buildScenes);
+    document.querySelector("#sampleBtn").addEventListener("click", () => {
+      scriptInput.value = "Small wireless modules for connected products.\nESP32, LoRa, UWB and radar options for different IoT needs.\nDesigned for developers, engineers and product teams.\nReliable supply and practical support from Ai-Thinker.";
+      buildScenes();
+    });
+    document.querySelector("#clearBtn").addEventListener("click", () => {
+      scriptInput.value = "";
+      scenes = [];
+      renderScenes();
+      drawEmpty();
+      updateSummary();
+      setStatus("已清空脚本和分镜。");
+    });
+    document.querySelector("#playBtn").addEventListener("click", playPreview);
+    document.querySelector("#renderBtn").addEventListener("click", renderVideo);
+    document.querySelector("#jsonBtn").addEventListener("click", exportJson);
+    sceneSeconds.addEventListener("input", () => {
+      scenes = scenes.map((scene) => ({ ...scene, seconds: Number(sceneSeconds.value) || 3 }));
+      renderScenes();
+      updateSummary();
+    });
+
+    function buildScenes() {
+      const lines = scriptInput.value
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      scenes = lines.map((text, index) => ({
+        id: crypto.randomUUID(),
+        text,
+        assetId: assets[index % Math.max(assets.length, 1)]?.id || "",
+        seconds: Number(sceneSeconds.value) || 3
+      }));
+
+      renderScenes();
+      drawScene(0);
+      updateSummary();
+      setStatus(scenes.length ? `已生成 ${scenes.length} 个镜头。` : "请输入脚本，每行一个镜头。");
+    }
+
+    function renderAssets() {
+      assetList.innerHTML = "";
+      assets.forEach((asset) => {
+        const item = document.createElement("div");
+        item.className = "asset";
+        item.innerHTML = `<img src="${asset.url}" alt=""><span title="${asset.name}">${asset.name}</span>`;
+        assetList.appendChild(item);
+      });
+    }
+
+    function renderScenes() {
+      sceneList.innerHTML = "";
+      if (!scenes.length) {
+        sceneList.innerHTML = '<div class="empty">脚本生成后会在这里显示每个镜头，可单独调整文案、图片和时长。</div>';
+        return;
+      }
+
+      scenes.forEach((scene, index) => {
+        const item = document.createElement("div");
+        item.className = "scene";
+        item.innerHTML = `
+          <div class="scene-head">
+            <span class="badge">Scene ${index + 1}</span>
+            <button class="button" type="button" data-preview="${index}">预览</button>
+          </div>
+          <div class="row">
+            <div>
+              <label>图片</label>
+              <select class="field" data-asset="${index}">
+                <option value="">无图片</option>
+                ${assets.map((asset) => `<option value="${asset.id}" ${asset.id === scene.assetId ? "selected" : ""}>${asset.name}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>时长</label>
+              <input class="field" type="number" min="1" max="12" value="${scene.seconds}" data-seconds="${index}">
+            </div>
+          </div>
+          <label>画面文案</label>
+          <textarea class="field" data-text="${index}">${scene.text}</textarea>
+        `;
+        sceneList.appendChild(item);
+      });
+
+      sceneList.querySelectorAll("[data-preview]").forEach((button) => {
+        button.addEventListener("click", () => drawScene(Number(button.dataset.preview)));
+      });
+      sceneList.querySelectorAll("[data-asset]").forEach((select) => {
+        select.addEventListener("change", () => {
+          scenes[Number(select.dataset.asset)].assetId = select.value;
+          drawScene(Number(select.dataset.asset));
+        });
+      });
+      sceneList.querySelectorAll("[data-seconds]").forEach((input) => {
+        input.addEventListener("input", () => {
+          scenes[Number(input.dataset.seconds)].seconds = Number(input.value) || 1;
+          updateSummary();
+        });
+      });
+      sceneList.querySelectorAll("[data-text]").forEach((textarea) => {
+        textarea.addEventListener("input", () => {
+          scenes[Number(textarea.dataset.text)].text = textarea.value;
+          drawScene(Number(textarea.dataset.text));
+        });
+      });
+    }
+
+    function getSceneAsset(scene) {
+      return assets.find((asset) => asset.id === scene.assetId);
+    }
+
+    function drawScene(index) {
+      if (!scenes.length) {
+        drawEmpty();
+        return;
+      }
+      const scene = scenes[index] || scenes[0];
+      const asset = getSceneAsset(scene);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      gradient.addColorStop(0, "#07111f");
+      gradient.addColorStop(1, "#0f2533");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (asset) {
+        drawCoverImage(asset.image, 0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "rgba(3, 9, 18, 0.34)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.fillRect(72, 94, 250, 56);
+      ctx.fillStyle = "#052a36";
+      ctx.font = "700 28px system-ui, sans-serif";
+      ctx.fillText("Ai-Thinker", 104, 131);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 76px system-ui, sans-serif";
+      wrapText(scene.text, 72, 1260, 936, 92);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+      ctx.font = "500 30px system-ui, sans-serif";
+      ctx.fillText(projectName.value || "Product Short", 72, 1760);
+
+      ctx.fillStyle = "#00c2e5";
+      ctx.fillRect(72, 1810, 220, 8);
+      previewText.textContent = `正在预览 Scene ${index + 1} / ${scenes.length}`;
+    }
+
+    function drawEmpty() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#07111f";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#dbeafe";
+      ctx.font = "800 68px system-ui, sans-serif";
+      ctx.fillText("Video Planner", 72, 900);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "400 34px system-ui, sans-serif";
+      ctx.fillText("Upload images and build scenes", 72, 970);
+      previewText.textContent = "预览画布为 9:16，适合 TikTok、Reels、Shorts。";
+    }
+
+    function drawCoverImage(image, x, y, width, height) {
+      const scale = Math.max(width / image.width, height / image.height);
+      const drawWidth = image.width * scale;
+      const drawHeight = image.height * scale;
+      const drawX = x + (width - drawWidth) / 2;
+      const drawY = y + (height - drawHeight) / 2;
+      ctx.drawImage(image, drawX, drawY, drawWidth, drawHeight);
+    }
+
+    function wrapText(text, x, y, maxWidth, lineHeight) {
+      const words = text.split(/\s+/);
+      let line = "";
+      let currentY = y;
+      words.forEach((word) => {
+        const testLine = line ? `${line} ${word}` : word;
+        if (ctx.measureText(testLine).width > maxWidth && line) {
+          ctx.fillText(line, x, currentY);
+          line = word;
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      });
+      if (line) {
+        ctx.fillText(line, x, currentY);
+      }
+    }
+
+    function updateSummary() {
+      sceneCount.textContent = scenes.length;
+      assetCount.textContent = assets.length;
+      durationCount.textContent = `${scenes.reduce((sum, scene) => sum + scene.seconds, 0)}s`;
+    }
+
+    function playPreview() {
+      if (!scenes.length) {
+        setStatus("请先生成分镜。");
+        return;
+      }
+      clearTimeout(playTimer);
+      let index = 0;
+      const showNext = () => {
+        drawScene(index);
+        index += 1;
+        if (index < scenes.length) {
+          playTimer = setTimeout(showNext, scenes[index - 1].seconds * 1000);
+        } else {
+          setStatus("预览播放完成。");
+        }
+      };
+      setStatus("正在播放预览。");
+      showNext();
+    }
+
+    async function renderVideo() {
+      if (!scenes.length) {
+        setStatus("请先生成分镜。");
+        return;
+      }
+      if (!canvas.captureStream || !window.MediaRecorder) {
+        setStatus("当前浏览器不支持直接导出视频，可以先导出清单。");
+        return;
+      }
+
+      const stream = canvas.captureStream(30);
+      const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+      const chunks = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) chunks.push(event.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        downloadBlob(blob, safeName(projectName.value || "video-planner") + ".webm");
+        setStatus("WebM 草稿视频已导出。");
+      };
+
+      recorder.start();
+      setStatus("正在渲染 WebM，请保持页面打开。");
+      for (let i = 0; i < scenes.length; i += 1) {
+        drawScene(i);
+        await wait(scenes[i].seconds * 1000);
+      }
+      recorder.stop();
+    }
+
+    function exportJson() {
+      const data = {
+        title: projectName.value,
+        format: "9:16",
+        totalSeconds: scenes.reduce((sum, scene) => sum + scene.seconds, 0),
+        assets: assets.map((asset) => asset.name),
+        scenes: scenes.map((scene, index) => ({
+          scene: index + 1,
+          seconds: scene.seconds,
+          image: getSceneAsset(scene)?.name || "",
+          text: scene.text
+        }))
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      downloadBlob(blob, safeName(projectName.value || "video-planner") + "-brief.json");
+      setStatus("视频制作清单已导出。");
+    }
+
+    function downloadBlob(blob, filename) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    function safeName(name) {
+      return name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "video";
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    buildScenes();
+    drawScene(0);
+  </script>
+</body>
+</html>
